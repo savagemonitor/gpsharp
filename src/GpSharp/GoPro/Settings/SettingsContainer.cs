@@ -1,6 +1,7 @@
 namespace GpSharp.GoPro.Settings;
 
 using System;
+using GpSharp.Data;
 using GpSharp.GoPro.Connectors;
 
 /// <summary>
@@ -22,6 +23,24 @@ public class SettingsContainer : ISettingsContainer
 
     public ISetting GetSetting(int settingId) =>
         new GenericSetting(ValidateId(settingId, nameof(settingId)), _connection);
+
+    public ISetting<TEnum> GetSetting<TEnum>() where TEnum : struct, Enum
+    {
+        var metadata = OpenGoProProtocolCatalog.GetSetting<TEnum>() ??
+            throw new ArgumentException($"Enum {typeof(TEnum).FullName} is not a registered camera setting.");
+        return new TypedSetting<TEnum>(new GenericSetting(metadata.Id, _connection));
+    }
+
+    public IEnumSetting GetEnumSetting(int settingId)
+    {
+        var metadata = OpenGoProProtocolCatalog.GetSetting(settingId);
+        if (metadata?.ClrType?.IsEnum != true)
+        {
+            throw new ArgumentException($"Setting ID {settingId} does not have a published enum.", nameof(settingId));
+        }
+
+        return new EnumSetting(new GenericSetting(settingId, _connection), metadata);
+    }
 
     internal static int ValidateId(int id, string parameterName) =>
         id >= 0

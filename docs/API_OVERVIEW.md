@@ -83,23 +83,35 @@ command transport. The schemas and their source attribution are in `src\GpSharp\
 
 ## Settings and statuses
 
-The settings container supports direct reads and writes through Open GoPro HTTP. The named
-`VideoResolution` and `VideoFrameRate` settings use protocol IDs 2 and 3. Other non-negative
-integer IDs can be accessed with `camera.Settings.GetSetting(id)`. For example:
+The settings container supports direct reads and writes through Open GoPro HTTP. Each published
+enum setting has a distinct enum in `GpSharp.GoPro.Settings.Options`, whose members use the
+canonical Open GoPro names and explicit wire integers. For example:
 
 ```csharp
-var resolution = await camera.Settings.VideoResolution.GetValueAsync<int>();
+using GpSharp.GoPro.Settings.Options;
+
+var setting = camera.Settings.GetSetting<VideoResolution>();
+var resolution = await setting.GetValueAsync();
 if (resolution.IsSuccess)
 {
     Console.WriteLine($"Resolution option: {resolution.Value}");
 }
 
-// Setting writes change camera configuration; the camera validates the option.
-var update = await camera.Settings.VideoResolution.SetValueAsync(9);
+// Setting writes change camera configuration; the camera validates current support.
+var update = await setting.SetValueAsync(VideoResolution.NUM_1080);
 ```
 
-Writes accept non-negative integer values or enums and return a failed `Result<Unit>` for
-validation, transport, or camera rejection. A rejected HTTP 403 can include
+The generic typed API rejects undefined enum values without sending a request and reports unknown
+wire values as failures. `GetSetting<TEnum>()` throws `ArgumentException` for unregistered enum
+types. For settings selected by runtime ID, `GetEnumSetting(id)` exposes `EnumType`, a boxed
+enum read, and a write accepting only that exact enum type; unknown or non-enum IDs throw
+`ArgumentException`. Standard `System.Text.Json` enum serialization is numeric unless callers
+install their own converter.
+
+The named legacy `VideoResolution` and `VideoFrameRate` accessors and `GetSetting(id)` retain
+raw access for non-negative IDs and unrecognized future values. Raw writes accept non-negative
+integer values or enums. Writes return a failed `Result<Unit>` for validation, transport, or
+camera rejection. A rejected HTTP 403 can include
 `SettingRejectedException.SupportedOptions`. This metadata is available only when the camera
 includes it in the rejection response; GpSharp does not query capabilities proactively.
 
@@ -123,7 +135,8 @@ links for identifiers/options present in that SDK revision
 ([settings](https://github.com/gopro/OpenGoPro/blob/0f963572611c4410a15678531e9681a6ff874edb/demos/kotlin/kmp_sdk/wsdk/src/commonMain/kotlin/com/gopro/open_gopro/entity/queries/Settings.kt),
 [statuses](https://github.com/gopro/OpenGoPro/blob/0f963572611c4410a15678531e9681a6ff874edb/demos/kotlin/kmp_sdk/wsdk/src/commonMain/kotlin/com/gopro/open_gopro/entity/queries/Statuses.kt)).
 For a documented type, `metadata.ClrType` and `metadata.TryGetTypedValue(rawValue, out value)`
-expose its scalar CLR type or a `CameraProtocolOption` for known enum codes. The current source-backed
+expose its scalar CLR type, setting enum, or a `CameraProtocolOption` for known status enum codes.
+`OpenGoProProtocolCatalog.GetSetting<TEnum>()` finds metadata from a setting enum type. The current source-backed
 type table is in [STATUS_TYPES.md](STATUS_TYPES.md); its wire type mappings follow the pinned
 [Open GoPro BLE status parser](https://github.com/gopro/OpenGoPro/blob/0f963572611c4410a15678531e9681a6ff874edb/demos/python/sdk_wireless_camera_control/open_gopro/api/ble_statuses.py).
 Array/object JSON values remain consumable through `GetValueAsync<T>()` or as raw `JsonElement`,

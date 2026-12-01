@@ -32,7 +32,8 @@ public sealed class CameraProtocolValueMetadata
 
     /// <summary>
     /// Gets the CLR type used to decode this value when its protocol type is documented.
-    /// Enum values decode to <see cref="CameraProtocolOption"/>; the raw JSON remains unchanged.
+    /// Setting enums decode to their enum type; status enums decode to <see cref="CameraProtocolOption"/>.
+    /// The raw JSON remains unchanged.
     /// </summary>
     public Type? ClrType { get; }
 
@@ -64,13 +65,14 @@ public sealed class CameraProtocolValueMetadata
         string documentationUrl,
         string? sdkSourceUrl = null,
         string? typeSourceUrl = null,
-        IReadOnlyList<CameraProtocolOption>? options = null)
+        IReadOnlyList<CameraProtocolOption>? options = null,
+        Type? clrType = null)
     {
         Id = id;
         Name = name ?? throw new ArgumentNullException(nameof(name));
         Description = description;
         ValueKind = valueKind;
-        ClrType = GetClrType(valueKind);
+        ClrType = clrType ?? GetClrType(valueKind);
         DocumentationUrl = documentationUrl ?? throw new ArgumentNullException(nameof(documentationUrl));
         SdkSourceUrl = sdkSourceUrl;
         TypeSourceUrl = typeSourceUrl;
@@ -97,6 +99,18 @@ public sealed class CameraProtocolValueMetadata
     public bool TryGetTypedValue(JsonElement rawValue, out object? value)
     {
         value = null;
+        if (ClrType?.IsEnum == true)
+        {
+            if (rawValue.ValueKind != JsonValueKind.Number || !rawValue.TryGetInt32(out var enumValue) ||
+                !Enum.IsDefined(ClrType, enumValue))
+            {
+                return false;
+            }
+
+            value = Enum.ToObject(ClrType, enumValue);
+            return true;
+        }
+
         if (ClrType == typeof(bool) && rawValue.ValueKind == JsonValueKind.True)
         {
             value = true;

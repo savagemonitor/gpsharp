@@ -34,12 +34,16 @@ public static class OpenGoProProtocolCatalog
     /// Gets canonical metadata for a documented setting ID, or null when the ID is not in the
     /// published setting catalog.
     /// </summary>
+    /// <param name="settingId">Open GoPro setting identifier from a camera response.</param>
+    /// <returns>Static published metadata, or null for an uncataloged identifier.</returns>
     public static CameraProtocolValueMetadata? GetSetting(int settingId) =>
         Settings.TryGetValue(settingId, out var metadata) ? metadata : null;
 
     /// <summary>
     /// Gets metadata for a published setting enum, or null if the enum is not registered.
     /// </summary>
+    /// <typeparam name="TEnum">Setting-specific enum to locate in the catalog.</typeparam>
+    /// <returns>The associated published metadata, or null for an unregistered enum.</returns>
     public static CameraProtocolValueMetadata? GetSetting<TEnum>() where TEnum : struct, Enum =>
         Settings.Values.FirstOrDefault(metadata => metadata.ClrType == typeof(TEnum));
 
@@ -47,21 +51,29 @@ public static class OpenGoProProtocolCatalog
     /// Gets canonical metadata for a documented status ID, or null when the ID is not in the
     /// published status catalog.
     /// </summary>
+    /// <param name="statusId">Open GoPro status identifier from a camera response.</param>
+    /// <returns>Static published metadata, or null for an uncataloged identifier.</returns>
     public static CameraProtocolValueMetadata? GetStatus(int statusId) =>
         Statuses.TryGetValue(statusId, out var metadata) ? metadata : null;
 
     /// <summary>
     /// Gets the canonical display name for a documented setting, or null when it has no published mapping.
     /// </summary>
+    /// <param name="settingId">Open GoPro setting identifier.</param>
+    /// <returns>The published name, or null when the ID is uncataloged.</returns>
     public static string? GetSettingDisplayName(int settingId) =>
         GetSetting(settingId)?.Name;
 
     /// <summary>
     /// Gets the canonical display name for a documented status, or null when it has no published mapping.
     /// </summary>
+    /// <param name="statusId">Open GoPro status identifier.</param>
+    /// <returns>The published name, or null when the ID is uncataloged.</returns>
     public static string? GetStatusDisplayName(int statusId) =>
         GetStatus(statusId)?.Name;
 
+    /// <summary>Builds the published setting catalog independently of any connected camera's capabilities.</summary>
+    /// <returns>Metadata keyed by Open GoPro setting ID.</returns>
     private static Dictionary<int, CameraProtocolValueMetadata> CreateSettings()
     {
         var entries = new[]
@@ -133,6 +145,8 @@ public static class OpenGoProProtocolCatalog
         return ToDictionary(entries);
     }
 
+    /// <summary>Builds status metadata from Open GoPro documentation and pinned SDK sources.</summary>
+    /// <returns>Metadata keyed by Open GoPro status ID.</returns>
     private static Dictionary<int, CameraProtocolValueMetadata> CreateStatuses()
     {
         var entries = new[]
@@ -263,6 +277,13 @@ public static class OpenGoProProtocolCatalog
         return ToDictionary(entries);
     }
 
+    /// <summary>Attaches setting documentation and SDK source links to a catalog entry.</summary>
+    /// <param name="id">Open GoPro setting ID.</param>
+    /// <param name="name">Published setting name.</param>
+    /// <param name="valueKind">Documented wire kind, when known.</param>
+    /// <param name="description">Published explanation, when available.</param>
+    /// <param name="options">Published numeric options and canonical names.</param>
+    /// <returns>Metadata with source references appropriate for the ID.</returns>
     private static CameraProtocolValueMetadata Setting(
         int id,
         string name,
@@ -272,6 +293,13 @@ public static class OpenGoProProtocolCatalog
         Create(id, name, description, valueKind, SettingsDocumentation + id,
             id <= 237 ? SettingsSdkSource : null, id <= 237 ? SettingsSdkSource : null, options);
 
+    /// <summary>Derives static option metadata from the setting-specific protocol enum.</summary>
+    /// <typeparam name="TEnum">Enum with explicit protocol values and canonical option names.</typeparam>
+    /// <param name="id">Open GoPro setting ID.</param>
+    /// <param name="name">Published setting name.</param>
+    /// <param name="valueKind">Documented wire kind.</param>
+    /// <param name="description">Published explanation, when available.</param>
+    /// <returns>Metadata whose CLR type and option list correspond to the enum.</returns>
     private static CameraProtocolValueMetadata Setting<TEnum>(
         int id, string name, string valueKind, string? description) where TEnum : struct, Enum
     {
@@ -282,6 +310,13 @@ public static class OpenGoProProtocolCatalog
             id <= 237 ? SettingsSdkSource : null, id <= 237 ? SettingsSdkSource : null, options, typeof(TEnum));
     }
 
+    /// <summary>Attaches status documentation and pinned parser sources to a catalog entry.</summary>
+    /// <param name="id">Open GoPro status ID.</param>
+    /// <param name="name">Published status name.</param>
+    /// <param name="valueKind">Documented wire kind, when known.</param>
+    /// <param name="description">Published explanation, when available.</param>
+    /// <param name="options">Published numeric options and canonical names.</param>
+    /// <returns>Metadata with the applicable source references.</returns>
     private static CameraProtocolValueMetadata Status(
         int id,
         string name,
@@ -292,6 +327,17 @@ public static class OpenGoProProtocolCatalog
             id <= 122 ? StatusesSdkSource : null,
             id is >= 1 and <= 122 and not 28 ? StatusesTypeSource : null, options);
 
+    /// <summary>Freezes option tuples into read-only catalog metadata.</summary>
+    /// <param name="id">Protocol identifier.</param>
+    /// <param name="name">Canonical display name.</param>
+    /// <param name="description">Published explanation, if available.</param>
+    /// <param name="valueKind">Documented wire kind, if known.</param>
+    /// <param name="documentationUrl">Open GoPro documentation URL.</param>
+    /// <param name="sdkSourceUrl">Pinned SDK source URL, if available.</param>
+    /// <param name="typeSourceUrl">Pinned parser source URL, if available.</param>
+    /// <param name="options">Canonical names and their wire integers.</param>
+    /// <param name="clrType">Specific setting enum type, or null to infer the CLR representation.</param>
+    /// <returns>A metadata entry with a read-only option collection.</returns>
     private static CameraProtocolValueMetadata Create(
         int id,
         string name,
@@ -314,6 +360,9 @@ public static class OpenGoProProtocolCatalog
             System.Array.AsReadOnly(mappedOptions), clrType);
     }
 
+    /// <summary>Indexes catalog entries and rejects duplicate protocol IDs.</summary>
+    /// <param name="entries">Published entries for one protocol category.</param>
+    /// <returns>The ID-indexed metadata table.</returns>
     private static Dictionary<int, CameraProtocolValueMetadata> ToDictionary(
         IEnumerable<CameraProtocolValueMetadata> entries)
     {

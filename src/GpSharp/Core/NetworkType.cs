@@ -1,5 +1,6 @@
 namespace GpSharp.Core;
 
+/// <summary>Transport categories used to describe camera network connectivity.</summary>
 public enum NetworkType
 {
     /// <summary>

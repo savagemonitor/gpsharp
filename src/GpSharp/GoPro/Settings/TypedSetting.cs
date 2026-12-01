@@ -6,14 +6,20 @@ using System.Threading;
 using System.Threading.Tasks;
 using GpSharp.Core;
 
+/// <summary>Adapts raw HTTP settings to a cataloged enum without accepting unknown wire values.</summary>
+/// <typeparam name="TEnum">The setting-specific protocol enum.</typeparam>
 internal sealed class TypedSetting<TEnum> : ISetting<TEnum> where TEnum : struct, Enum
 {
     private readonly ISetting _setting;
 
+    /// <summary>Wraps a raw accessor whose ID is associated with the enum in the catalog.</summary>
+    /// <param name="setting">Raw accessor used for transport and camera rejection handling.</param>
     internal TypedSetting(ISetting setting) => _setting = setting;
 
+    /// <inheritdoc />
     public int Id => _setting.Id;
 
+    /// <inheritdoc />
     public async Task<Result<TEnum>> GetValueAsync(CancellationToken cancellationToken = default)
     {
         var result = await _setting.GetValueAsync<int>(cancellationToken).ConfigureAwait(false);
@@ -30,6 +36,7 @@ internal sealed class TypedSetting<TEnum> : ISetting<TEnum> where TEnum : struct
         return Result<TEnum>.Success((TEnum)Enum.ToObject(typeof(TEnum), result.Value));
     }
 
+    /// <inheritdoc />
     public Task<Result<Unit>> SetValueAsync(TEnum value, CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(value))

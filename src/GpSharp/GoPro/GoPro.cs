@@ -15,12 +15,12 @@ public class GoPro
     private readonly IHttpConnection _connection;
 
     /// <summary>
-    /// Gets a value indicating whether the GoPro is ready to accept commands.
+    /// Gets the local readiness flag. It is not currently updated from camera status.
     /// </summary>
     public bool IsReady { get; private set; }
 
     /// <summary>
-    /// Gets a value indicating whether the GoPro is actively encoding.
+    /// Gets the local encoding flag. It is not currently updated from camera status.
     /// </summary>
     public bool IsEncoding { get; private set; }
 
@@ -45,8 +45,9 @@ public class GoPro
     public IFeaturesContainer Features { get; }
 
     /// <summary>
-    /// Initializes a new instance of the GoPro class.
+    /// Creates feature containers over the same HTTP transport.
     /// </summary>
+    /// <param name="connection">Transport shared by camera commands, settings and statuses.</param>
     public GoPro(IHttpConnection connection)
     {
         _connection = connection;

@@ -1,7 +1,7 @@
 namespace GpSharp.GoPro.Features;
 
 /// <summary>
-/// Interface for accessing advanced camera features.
+/// Reserved contract for advanced features; no feature operations are exposed yet.
 /// </summary>
 public interface IFeaturesContainer
 {

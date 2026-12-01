@@ -13,11 +13,15 @@ using GpSharp.GoPro.Settings;
 /// </summary>
 public class StatusesContainer : IStatusesContainer
 {
+    /// <inheritdoc />
     public IStatus InternalBatteryPercentage { get; }
+    /// <inheritdoc />
     public IStatus IsEncoding { get; }
 
     private readonly CameraStateClient _stateClient;
 
+    /// <summary>Creates status accessors that fetch the Open GoPro camera-state endpoint.</summary>
+    /// <param name="connection">HTTP transport used to read camera state.</param>
     public StatusesContainer(IHttpConnection connection)
     {
         _stateClient = new CameraStateClient(connection);
@@ -25,9 +29,11 @@ public class StatusesContainer : IStatusesContainer
         IsEncoding = new GenericStatus(10, _stateClient);
     }
 
+    /// <inheritdoc />
     public IStatus GetStatus(int statusId) =>
         new GenericStatus(SettingsContainer.ValidateId(statusId, nameof(statusId)), _stateClient);
 
+    /// <inheritdoc />
     public Task<Result<CameraState>> GetCameraStateAsync(CancellationToken cancellationToken = default) =>
         _stateClient.GetAsync(cancellationToken);
 }

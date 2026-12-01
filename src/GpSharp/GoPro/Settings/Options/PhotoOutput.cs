@@ -3,7 +3,11 @@ namespace GpSharp.GoPro.Settings.Options;
 /// <summary>
 /// Published options for Photo Output (setting 125).
 /// </summary>
-/// <remarks>See https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-125.</remarks>
+/// <remarks>
+/// The <see href="https://gopro.github.io/OpenGoPro/http/">Open GoPro HTTP API</see> documents
+/// the settings transport. The <see href="https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-125">setting catalog</see>
+/// documents these option values.
+/// </remarks>
 public enum PhotoOutput
 {
     STANDARD = 0,

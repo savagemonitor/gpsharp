@@ -38,7 +38,8 @@ public sealed class CameraProtocolValueMetadata
     public Type? ClrType { get; }
 
     /// <summary>
-    /// Gets the authoritative Open GoPro documentation URL for this identifier.
+    /// Gets the Open GoPro BLE catalog URL for this identifier and its documented values.
+    /// This is a metadata reference, not a description of the SDK's HTTP transport.
     /// </summary>
     public string DocumentationUrl { get; }
 

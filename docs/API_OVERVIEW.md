@@ -83,7 +83,9 @@ command transport. The schemas and their source attribution are in `src\GpSharp\
 
 ## Settings and statuses
 
-The settings container supports direct reads and writes through Open GoPro HTTP. Each published
+The settings container supports direct reads and writes through the [Open GoPro HTTP API](https://gopro.github.io/OpenGoPro/http/).
+The separately linked BLE setting catalog describes the shared published option values, not the
+transport used by this SDK. Each published
 enum setting has a distinct enum in `GpSharp.GoPro.Settings.Options`, whose members use the
 canonical Open GoPro names and explicit wire integers. For example:
 

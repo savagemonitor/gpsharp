@@ -3,7 +3,11 @@ namespace GpSharp.GoPro.Settings.Options;
 /// <summary>
 /// Published options for Time Lapse Digital Lenses (setting 123).
 /// </summary>
-/// <remarks>See https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-123.</remarks>
+/// <remarks>
+/// The <see href="https://gopro.github.io/OpenGoPro/http/">Open GoPro HTTP API</see> documents
+/// the settings transport. The <see href="https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-123">setting catalog</see>
+/// documents these option values.
+/// </remarks>
 public enum TimeLapseDigitalLenses
 {
     NARROW = 19,

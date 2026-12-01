@@ -3,7 +3,11 @@ namespace GpSharp.GoPro.Settings.Options;
 /// <summary>
 /// Published options for Webcam Digital Lenses (setting 43).
 /// </summary>
-/// <remarks>See https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-43.</remarks>
+/// <remarks>
+/// The <see href="https://gopro.github.io/OpenGoPro/http/">Open GoPro HTTP API</see> documents
+/// the settings transport. The <see href="https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-43">setting catalog</see>
+/// documents these option values.
+/// </remarks>
 public enum WebcamDigitalLenses
 {
     WIDE = 0,

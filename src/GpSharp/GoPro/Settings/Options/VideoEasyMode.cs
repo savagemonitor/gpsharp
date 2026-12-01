@@ -3,7 +3,11 @@ namespace GpSharp.GoPro.Settings.Options;
 /// <summary>
 /// Published options for Video Easy Mode (setting 186).
 /// </summary>
-/// <remarks>See https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-186.</remarks>
+/// <remarks>
+/// The <see href="https://gopro.github.io/OpenGoPro/http/">Open GoPro HTTP API</see> documents
+/// the settings transport. The <see href="https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-186">setting catalog</see>
+/// documents these option values.
+/// </remarks>
 public enum VideoEasyMode
 {
     HIGHEST_QUALITY = 0,

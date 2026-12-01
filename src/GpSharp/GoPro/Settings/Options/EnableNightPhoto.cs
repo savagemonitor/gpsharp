@@ -3,7 +3,11 @@ namespace GpSharp.GoPro.Settings.Options;
 /// <summary>
 /// Published options for Enable Night Photo (setting 177).
 /// </summary>
-/// <remarks>See https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-177.</remarks>
+/// <remarks>
+/// The <see href="https://gopro.github.io/OpenGoPro/http/">Open GoPro HTTP API</see> documents
+/// the settings transport. The <see href="https://gopro.github.io/OpenGoPro/docs/ble/settings/#setting-177">setting catalog</see>
+/// documents these option values.
+/// </remarks>
 public enum EnableNightPhoto
 {
     OFF = 0,

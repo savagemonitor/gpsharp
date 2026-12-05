@@ -16,7 +16,7 @@ namespace GpSharp.Tests.Integration;
 /// </summary>
 public class LiveCameraIntegrationTests
 {
-    [Fact]
+    [LiveCameraFact]
     public async Task DiscoverAndConnect_WithRealCamera_ShouldSucceed()
     {
         // Arrange
@@ -26,13 +26,21 @@ public class LiveCameraIntegrationTests
 
         // Act
         var discoveredDevices = new List<DiscoveredDevice>();
+        var hostname = Environment.GetEnvironmentVariable("GPSHARP_LIVE_CAMERA_HOST");
+        var address = Environment.GetEnvironmentVariable("GPSHARP_LIVE_CAMERA_ADDRESS");
+        var port = int.Parse(Environment.GetEnvironmentVariable("GPSHARP_LIVE_CAMERA_PORT")!);
 
         try
         {
             await foreach (var discoveredDevice in sdk.DiscoverAsync(cts.Token))
             {
-                discoveredDevices.Add(discoveredDevice);
-                break;
+                if (string.Equals(discoveredDevice.Name, hostname, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(discoveredDevice.IpAddress, address, StringComparison.OrdinalIgnoreCase) &&
+                    discoveredDevice.Port == port)
+                {
+                    discoveredDevices.Add(discoveredDevice);
+                    break;
+                }
             }
         }
         catch (OperationCanceledException)
@@ -40,10 +48,7 @@ public class LiveCameraIntegrationTests
              // Expected on timeout
         }
 
-        if (discoveredDevices.Count == 0)
-        {
-            return;
-        }
+        discoveredDevices.Should().ContainSingle("the explicitly selected camera must be discovered");
 
         var device = discoveredDevices[0];
         var goPro = await sdk.ConnectAsync(device);

@@ -26,5 +26,12 @@ These tests verify the interaction between different layers of the SDK (e.g., `O
 Simply execute the following command from the repository root:
 
 ```bash
-dotnet test
+dotnet test src\GpSharp.Tests\GpSharp.Tests.csproj
 ```
+
+The default suite uses mock HTTP handlers and does not start mDNS browsing. The read-only live
+camera test is skipped unless `GPSHARP_LIVE_CAMERA=1` and all of
+`GPSHARP_LIVE_CAMERA_HOST`, `GPSHARP_LIVE_CAMERA_ADDRESS` (an IP address), and
+`GPSHARP_LIVE_CAMERA_PORT` identify the explicitly selected camera. Enable it only with permission
+to discover the target and read its media-list metadata. A discovery timeout fails the opted-in
+test; it does not count as a successful camera check. It never writes settings or captures media.

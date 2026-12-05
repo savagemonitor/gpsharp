@@ -33,7 +33,7 @@ public class MdnsDiscovery : IDiscoveryService, IDisposable
 
     /// <summary>Configures announcement handlers and optionally starts browsing.</summary>
     /// <param name="startBrowse">Whether to start network browsing immediately.</param>
-    internal MdnsDiscovery(bool startBrowse)
+    internal MdnsDiscovery(bool startBrowse, Action<ServiceBrowser, string>? browse = null)
     {
         _serviceBrowser = new ServiceBrowser();
         _serviceBrowser.ServiceAdded += (s, e) => HandleAnnouncement(e.Announcement);
@@ -60,7 +60,14 @@ public class MdnsDiscovery : IDiscoveryService, IDisposable
         };
         if (startBrowse)
         {
-            _serviceBrowser.StartBrowse(GoProServiceType);
+            if (browse is null)
+            {
+                _serviceBrowser.StartBrowse(GoProServiceType);
+            }
+            else
+            {
+                browse(_serviceBrowser, GoProServiceType);
+            }
         }
     }
 

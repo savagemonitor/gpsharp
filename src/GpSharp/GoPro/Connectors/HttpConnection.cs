@@ -38,34 +38,60 @@ public class HttpConnection : IHttpConnection, IDisposable
     /// <inheritdoc />
     public async Task<string> GetAsync(string path)
     {
-        return await SendAsync(_ => _httpClient.GetAsync(path), CancellationToken.None);
+        return await SendAsync(_ => _httpClient.GetAsync(path), CancellationToken.None, IsKnownRead(path));
     }
 
     /// <inheritdoc />
     public async Task<string> GetAsync(string path, CancellationToken cancellationToken)
     {
-        return await SendAsync(token => _httpClient.GetAsync(path, token), cancellationToken);
+        return await SendAsync(token => _httpClient.GetAsync(path, token), cancellationToken, IsKnownRead(path));
     }
 
     /// <inheritdoc />
     public async Task<string> PostAsync(string path, object content)
     {
-        return await SendAsync(_ => _httpClient.PostAsJsonAsync(path, content), CancellationToken.None);
+        return await SendAsync(_ => _httpClient.PostAsJsonAsync(path, content), CancellationToken.None, false);
     }
 
     /// <inheritdoc />
     public async Task<string> PutAsync<T>(string path, T content)
     {
-        return await SendAsync(_ => _httpClient.PutAsJsonAsync(path, content), CancellationToken.None);
+        return await SendAsync(_ => _httpClient.PutAsJsonAsync(path, content), CancellationToken.None, false);
     }
 
-    /// <summary>Retries transport failures without a status and HTTP 5xx responses up to five total attempts.</summary>
+    private static bool IsKnownRead(string path)
+    {
+        if (path is "/gopro/camera/state" or "/gopro/media/list")
+        {
+            return true;
+        }
+
+        const string settingPrefix = "/gopro/camera/setting?setting=";
+        if (!path.StartsWith(settingPrefix, StringComparison.Ordinal) || path.Length == settingPrefix.Length)
+        {
+            return false;
+        }
+
+        foreach (var character in path.AsSpan(settingPrefix.Length))
+        {
+            if (character < '0' || character > '9')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Retries eligible read failures up to five total attempts; other requests are sent once.</summary>
     /// <param name="send">Factory that sends a fresh request on each attempt.</param>
     /// <param name="cancellationToken">Cancels sending and response-body reading.</param>
+    /// <param name="retrySafe">Whether the operation is known to have no side effects.</param>
     /// <returns>The successful response body; final HTTP failures retain their response body.</returns>
     private static async Task<string> SendAsync(
         Func<CancellationToken, Task<HttpResponseMessage>> send,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool retrySafe)
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -82,11 +108,11 @@ public class HttpConnection : IHttpConnection, IDisposable
             }
             catch (HttpResponseException error) when (
                 (int)error.ResponseStatusCode >= (int)HttpStatusCode.InternalServerError &&
-                attempt < HttpRetries - 1)
+                retrySafe && attempt < HttpRetries - 1)
             {
             }
             catch (HttpRequestException error) when (
-                error.StatusCode is null && attempt < HttpRetries - 1)
+                error.StatusCode is null && retrySafe && attempt < HttpRetries - 1)
             {
             }
         }

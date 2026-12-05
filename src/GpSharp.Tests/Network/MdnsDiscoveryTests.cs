@@ -19,16 +19,9 @@ public class MdnsDiscoveryTests
     [Fact]
     public void Discovery_ShouldStartBrowseWithServiceTypeExpectedByTmds()
     {
-        using var discovery = new MdnsDiscovery();
-        // Tmds.MDns 0.8 appends ".local." to each registered service type.
-        var browser = typeof(MdnsDiscovery)
-            .GetField("_serviceBrowser", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(discovery).Should().BeOfType<ServiceBrowser>().Subject;
-        var serviceTypes = typeof(ServiceBrowser)
-            .GetField("_serviceTypes", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(browser).Should().BeAssignableTo<IEnumerable<string>>().Subject;
-
-        serviceTypes.Should().ContainSingle().Which.Should().Be("_gopro-web._tcp");
+        string? serviceType = null;
+        using var discovery = new MdnsDiscovery(startBrowse: true, (_, type) => serviceType = type);
+        serviceType.Should().Be("_gopro-web._tcp");
     }
 
     [Fact]

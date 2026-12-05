@@ -16,9 +16,11 @@ point.
 | `IStatusesContainer.GetCameraStateAsync()` / `IStatus.GetValueAsync<T>()` | `GET /gopro/camera/state` |
 
 These endpoints follow the corresponding HTTP operations in the OpenGoPro Kotlin SDK.
-`HttpConnection` retries requests that fail with `HttpRequestException` up to five times and then
-returns the final failure in the operation's `Result<T>`. It never converts failures to successful
-empty values.
+`HttpConnection` retries transport failures without a status and HTTP 5xx responses up to five
+total attempts only for the exact known read-only state, media-list, and setting-read paths above.
+All other requests, including shutter and setting writes (which also use GET), POST, and PUT, are
+sent once. A failed mutation may already have taken effect; callers must reconcile camera state
+instead of blindly repeating it. Failures are not converted to successful empty values.
 
 ## Media list response
 

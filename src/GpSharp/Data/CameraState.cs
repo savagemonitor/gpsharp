@@ -20,6 +20,9 @@ public sealed class CameraState
     /// </summary>
     public IReadOnlyDictionary<int, JsonElement> Statuses { get; }
 
+    /// <summary>Builds a snapshot from independently parsed camera-state maps.</summary>
+    /// <param name="settings">Setting IDs and cloned raw JSON values.</param>
+    /// <param name="statuses">Status IDs and cloned raw JSON values.</param>
     internal CameraState(
         IReadOnlyDictionary<int, JsonElement> settings,
         IReadOnlyDictionary<int, JsonElement> statuses)

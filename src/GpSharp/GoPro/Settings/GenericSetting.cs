@@ -12,20 +12,25 @@ using GpSharp.Core;
 using GpSharp.GoPro.Connectors;
 
 /// <summary>
-/// A setting accessed through the Open GoPro HTTP camera-state and setting endpoints.
+/// A raw setting accessed through the Open GoPro HTTP setting endpoint.
 /// </summary>
 internal sealed class GenericSetting : ISetting
 {
     private readonly IHttpConnection _connection;
 
+    /// <inheritdoc />
     public int Id { get; }
 
+    /// <summary>Binds an Open GoPro setting ID to the camera HTTP connection.</summary>
+    /// <param name="id">Non-negative wire ID selected by the settings container.</param>
+    /// <param name="connection">Transport used for setting requests.</param>
     internal GenericSetting(int id, IHttpConnection connection)
     {
         Id = id;
         _connection = connection;
     }
 
+    /// <inheritdoc />
     public async Task<Result<T>> GetValueAsync<T>(CancellationToken cancellationToken = default)
     {
         try
@@ -63,6 +68,7 @@ internal sealed class GenericSetting : ISetting
         }
     }
 
+    /// <inheritdoc />
     public async Task<Result<Unit>> SetValueAsync<T>(T value, CancellationToken cancellationToken = default)
     {
         if (!TryGetOption(value, out var option, out var validationError))
@@ -87,6 +93,9 @@ internal sealed class GenericSetting : ISetting
         }
     }
 
+    /// <summary>Extracts camera-provided supported options only when the 403 body is complete and identifies this setting.</summary>
+    /// <param name="error">HTTP rejection containing the unmodified response body.</param>
+    /// <returns>A structured rejection, or null when the response cannot be safely interpreted.</returns>
     private SettingRejectedException? ParseSettingRejected(HttpResponseException error)
     {
         try
@@ -131,12 +140,22 @@ internal sealed class GenericSetting : ISetting
         }
     }
 
+    /// <summary>Accepts JSON numbers only, avoiding coercion of camera error fields.</summary>
+    /// <param name="value">Candidate JSON field.</param>
+    /// <param name="result">Parsed 32-bit value on success.</param>
+    /// <returns>Whether the field is an integer representable as an <see cref="int"/>.</returns>
     private static bool TryGetInt32(JsonElement value, out int result)
     {
         result = default;
         return value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out result);
     }
 
+    /// <summary>Normalizes raw numeric or enum input to a non-negative HTTP option integer.</summary>
+    /// <typeparam name="T">Input representation supplied to the raw setting API.</typeparam>
+    /// <param name="value">Candidate integer, enum, or numeric JSON value.</param>
+    /// <param name="option">Normalized wire value when validation succeeds.</param>
+    /// <param name="error">Validation failure when normalization fails.</param>
+    /// <returns>Whether the input can be transmitted as a non-negative signed 64-bit integer.</returns>
     private static bool TryGetOption<T>(T value, out long option, out Exception? error)
     {
         try

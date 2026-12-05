@@ -18,6 +18,8 @@ public class OgpSdk
     private readonly IDiscoveryService _discoveryService;
     private readonly Dictionary<GoProId, GoPro> _connectedGoPros = new();
 
+    /// <summary>Creates an SDK entry point using the supplied discovery implementation.</summary>
+    /// <param name="discoveryService">Source of camera endpoints; no discovery starts in the constructor.</param>
     public OgpSdk(IDiscoveryService discoveryService)
     {
         _discoveryService = discoveryService;
@@ -26,14 +28,18 @@ public class OgpSdk
     /// <summary>
     /// Discovers available GoPros on the network.
     /// </summary>
+    /// <param name="cancellationToken">Stops the discovery enumeration.</param>
+    /// <returns>The discovery service's asynchronous device sequence.</returns>
     public IAsyncEnumerable<DiscoveredDevice> DiscoverAsync(CancellationToken cancellationToken = default) =>
         _discoveryService.DiscoverAsync(cancellationToken);
 
     /// <summary>
-    /// Connects to a discovered GoPro device.
+    /// Creates an HTTP-backed camera handle for a discovered endpoint and caches it by ID.
+    /// This does not probe the endpoint or establish a persistent connection.
     /// </summary>
-    /// <param name="device">The discovered device.</param>
-    /// <returns>A connected GoPro instance.</returns>
+    /// <param name="device">The discovered endpoint, including address, port and camera ID.</param>
+    /// <returns>A completed task containing the camera handle.</returns>
+    /// <exception cref="ArgumentException">A link-local IPv6 address has no interface scope.</exception>
     public Task<GoPro> ConnectAsync(DiscoveredDevice device)
     {
         if (IPAddress.TryParse(device.IpAddress, out var address) &&
@@ -51,10 +57,10 @@ public class OgpSdk
     }
 
     /// <summary>
-    /// Gets a GoPro by its ID.
+    /// Looks up a camera handle previously created by <see cref="ConnectAsync"/>.
     /// </summary>
-    /// <param name="id">The GoPro ID.</param>
-    /// <returns>The GoPro device or null if not found.</returns>
+    /// <param name="id">The four-character discovery identifier.</param>
+    /// <returns>The cached handle, or null if this SDK instance has not connected that ID.</returns>
     public GoPro? GetGoPro(GoProId id)
     {
         return _connectedGoPros.TryGetValue(id, out var goPro) ? goPro : null;

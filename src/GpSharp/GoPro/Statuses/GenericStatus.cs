@@ -16,14 +16,19 @@ internal sealed class GenericStatus : IStatus
 {
     private readonly CameraStateClient _stateClient;
 
+    /// <inheritdoc />
     public int Id { get; }
 
+    /// <summary>Binds a protocol ID to the shared camera-state reader.</summary>
+    /// <param name="id">Status ID to select from each snapshot.</param>
+    /// <param name="stateClient">Reader providing fresh raw state values.</param>
     internal GenericStatus(int id, CameraStateClient stateClient)
     {
         Id = id;
         _stateClient = stateClient;
     }
 
+    /// <inheritdoc />
     public async Task<Result<T>> GetValueAsync<T>(CancellationToken cancellationToken = default)
     {
         var stateResult = await _stateClient.GetAsync(cancellationToken).ConfigureAwait(false);

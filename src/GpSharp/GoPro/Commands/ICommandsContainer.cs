@@ -10,15 +10,15 @@ using GpSharp.Data;
 public interface ICommandsContainer
 {
     /// <summary>
-    /// Sets the shutter state (record on/off).
+    /// Invokes the Open GoPro shutter start or stop endpoint.
     /// </summary>
     /// <param name="on">True to start recording, false to stop.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
+    /// <returns>Success or an HTTP transport failure.</returns>
     Task<Result<Unit>> SetShutterAsync(bool on);
 
     /// <summary>
-    /// Gets the camera media list.
+    /// Lists media metadata without downloading or modifying the media files.
     /// </summary>
-    /// <returns>A task representing the asynchronous operation and its parsed media list.</returns>
+    /// <returns>The parsed media list, or an HTTP or JSON parsing failure.</returns>
     Task<Result<MediaList>> GetMediaListAsync();
 }

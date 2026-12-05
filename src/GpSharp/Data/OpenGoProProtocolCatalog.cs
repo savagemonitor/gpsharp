@@ -1,6 +1,9 @@
 namespace GpSharp.Data;
 
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using GpSharp.GoPro.Settings.Options;
 using System.Collections.ObjectModel;
 
 /// <summary>
@@ -31,183 +34,108 @@ public static class OpenGoProProtocolCatalog
     /// Gets canonical metadata for a documented setting ID, or null when the ID is not in the
     /// published setting catalog.
     /// </summary>
+    /// <param name="settingId">Open GoPro setting identifier from a camera response.</param>
+    /// <returns>Static published metadata, or null for an uncataloged identifier.</returns>
     public static CameraProtocolValueMetadata? GetSetting(int settingId) =>
         Settings.TryGetValue(settingId, out var metadata) ? metadata : null;
+
+    /// <summary>
+    /// Gets metadata for a published setting enum, or null if the enum is not registered.
+    /// </summary>
+    /// <typeparam name="TEnum">Setting-specific enum to locate in the catalog.</typeparam>
+    /// <returns>The associated published metadata, or null for an unregistered enum.</returns>
+    public static CameraProtocolValueMetadata? GetSetting<TEnum>() where TEnum : struct, Enum =>
+        Settings.Values.FirstOrDefault(metadata => metadata.ClrType == typeof(TEnum));
 
     /// <summary>
     /// Gets canonical metadata for a documented status ID, or null when the ID is not in the
     /// published status catalog.
     /// </summary>
+    /// <param name="statusId">Open GoPro status identifier from a camera response.</param>
+    /// <returns>Static published metadata, or null for an uncataloged identifier.</returns>
     public static CameraProtocolValueMetadata? GetStatus(int statusId) =>
         Statuses.TryGetValue(statusId, out var metadata) ? metadata : null;
 
     /// <summary>
     /// Gets the canonical display name for a documented setting, or null when it has no published mapping.
     /// </summary>
+    /// <param name="settingId">Open GoPro setting identifier.</param>
+    /// <returns>The published name, or null when the ID is uncataloged.</returns>
     public static string? GetSettingDisplayName(int settingId) =>
         GetSetting(settingId)?.Name;
 
     /// <summary>
     /// Gets the canonical display name for a documented status, or null when it has no published mapping.
     /// </summary>
+    /// <param name="statusId">Open GoPro status identifier.</param>
+    /// <returns>The published name, or null when the ID is uncataloged.</returns>
     public static string? GetStatusDisplayName(int statusId) =>
         GetStatus(statusId)?.Name;
 
+    /// <summary>Builds the published setting catalog independently of any connected camera's capabilities.</summary>
+    /// <returns>Metadata keyed by Open GoPro setting ID.</returns>
     private static Dictionary<int, CameraProtocolValueMetadata> CreateSettings()
     {
         var entries = new[]
         {
-            Setting(2, "Video Resolution", "Integer enum option", null,
-                (1, "NUM_4K"), (4, "NUM_2_7K"), (6, "NUM_2_7K_4_3"), (7, "NUM_1440"),
-                (9, "NUM_1080"), (12, "NUM_720"), (18, "NUM_4K_4_3"), (21, "NUM_5_6K"),
-                (24, "NUM_5K"), (25, "NUM_5K_4_3"), (26, "NUM_5_3K_8_7"), (27, "NUM_5_3K_4_3"),
-                (28, "NUM_4K_8_7"), (31, "NUM_8K"), (35, "NUM_5_3K_21_9"), (36, "NUM_4K_21_9"),
-                (37, "NUM_4K_1_1"), (38, "NUM_900"), (39, "NUM_4K_SPH"), (100, "NUM_5_3K"),
-                (107, "NUM_5_3K_8_7_V2"), (108, "NUM_4K_8_7_V2"), (109, "NUM_4K_9_16_V2"),
-                (110, "NUM_1080_9_16_V2"), (111, "NUM_2_7K_4_3_V2"), (112, "NUM_4K_4_3_V2"),
-                (113, "NUM_5_3K_4_3_V2")),
-            Setting(3, "Frames Per Second", "Integer enum option", null,
-                (0, "NUM_240_0"), (1, "NUM_120_0"), (2, "NUM_100_0"), (3, "NUM_90_0"),
-                (5, "NUM_60_0"), (6, "NUM_50_0"), (8, "NUM_30_0"), (9, "NUM_25_0"),
-                (10, "NUM_24_0"), (13, "NUM_200_0"), (15, "NUM_400_0"), (16, "NUM_360_0"),
-                (17, "NUM_300_0")),
-            Setting(5, "Video Timelapse Rate", "Integer enum option",
-                "How frequently a frame is captured during Video Timelapse.",
-                (0, "NUM_0_5_SECONDS"), (1, "NUM_1_SECOND"), (2, "NUM_2_SECONDS"),
-                (3, "NUM_5_SECONDS"), (4, "NUM_10_SECONDS"), (5, "NUM_30_SECONDS"),
-                (6, "NUM_60_SECONDS"), (7, "NUM_2_MINUTES"), (8, "NUM_5_MINUTES"),
-                (9, "NUM_30_MINUTES"), (10, "NUM_60_MINUTES"), (11, "NUM_3_SECONDS")),
-            Setting(30, "Photo Timelapse Rate", "Integer enum option", null,
-                (11, "NUM_3_SECONDS"), (100, "NUM_60_MINUTES"), (101, "NUM_30_MINUTES"),
-                (102, "NUM_5_MINUTES"), (103, "NUM_2_MINUTES"), (104, "NUM_60_SECONDS"),
-                (105, "NUM_30_SECONDS"), (106, "NUM_10_SECONDS"), (107, "NUM_5_SECONDS"),
-                (108, "NUM_2_SECONDS"), (109, "NUM_1_SECOND"), (110, "NUM_0_5_SECONDS")),
-            Setting(32, "Nightlapse Rate", "Integer enum option", null,
-                (4, "NUM_4_SECONDS"), (5, "NUM_5_SECONDS"), (10, "NUM_10_SECONDS"),
-                (15, "NUM_15_SECONDS"), (20, "NUM_20_SECONDS"), (30, "NUM_30_SECONDS"),
-                (100, "NUM_60_SECONDS"), (120, "NUM_2_MINUTES"), (300, "NUM_5_MINUTES"),
-                (1800, "NUM_30_MINUTES"), (3600, "NUM_60_MINUTES"), (3601, "AUTO")),
-            Setting(43, "Webcam Digital Lenses", "Integer enum option", null,
-                (0, "WIDE"), (2, "NARROW"), (3, "SUPERVIEW"), (4, "LINEAR")),
-            Setting(59, "Auto Power Down", "Integer enum option", null,
-                (0, "NEVER"), (1, "NUM_1_MIN"), (4, "NUM_5_MIN"), (6, "NUM_15_MIN"),
-                (7, "NUM_30_MIN"), (11, "NUM_8_SECONDS"), (12, "NUM_30_SECONDS")),
-            Setting(83, "GPS", "Integer enum option", null, (0, "OFF"), (1, "ON")),
+            Setting<VideoResolution>(2, "Video Resolution", "Integer enum option", null),
+            Setting<FramesPerSecond>(3, "Frames Per Second", "Integer enum option", null),
+            Setting<VideoTimelapseRate>(5, "Video Timelapse Rate", "Integer enum option",
+                "How frequently a frame is captured during Video Timelapse."),
+            Setting<PhotoTimelapseRate>(30, "Photo Timelapse Rate", "Integer enum option", null),
+            Setting<NightlapseRate>(32, "Nightlapse Rate", "Integer enum option", null),
+            Setting<WebcamDigitalLenses>(43, "Webcam Digital Lenses", "Integer enum option", null),
+            Setting<AutoPowerDown>(59, "Auto Power Down", "Integer enum option", null),
+            Setting<GPS>(83, "GPS", "Integer enum option", null),
             Setting(88, "LCD Brightness", "Integer percentage",
                 "LCD brightness is a percentage from 10 through 100."),
-            Setting(91, "LED", "Integer enum option", null,
-                (0, "OFF"), (2, "ON"), (3, "ALL_ON"), (4, "ALL_OFF"), (5, "FRONT_OFF_ONLY"), (100, "BACK_ONLY")),
-            Setting(108, "Video Aspect Ratio", "Integer enum option", null,
-                (0, "NUM_4_3"), (1, "NUM_16_9"), (3, "NUM_8_7"), (4, "NUM_9_16"),
-                (5, "NUM_21_9"), (6, "NUM_1_1")),
-            Setting(121, "Video Lens", "Integer enum option", null,
-                (0, "WIDE"), (2, "NARROW"), (3, "SUPERVIEW"), (4, "LINEAR"), (7, "MAX_SUPERVIEW"),
-                (8, "LINEAR_HORIZON_LEVELING"), (9, "HYPERVIEW"), (10, "LINEAR_HORIZON_LOCK"),
-                (11, "MAX_HYPERVIEW"), (12, "ULTRA_SUPERVIEW"), (13, "ULTRA_WIDE"),
-                (14, "ULTRA_LINEAR"), (104, "ULTRA_HYPERVIEW")),
-            Setting(122, "Photo Lens", "Integer enum option", null,
-                (0, "WIDE_12_MP"), (10, "LINEAR_12_MP"), (15, "NUM_9MP_WIDE"), (19, "NARROW"),
-                (27, "WIDE_23_MP"), (28, "LINEAR_23_MP"), (31, "WIDE_27_MP"), (32, "LINEAR_27_MP"),
-                (37, "NUM_9MP_LINEAR"), (38, "NUM_13MP_LINEAR"), (39, "NUM_13MP_WIDE"),
-                (40, "NUM_13MP_ULTRA_WIDE"), (41, "ULTRA_WIDE_12_MP"), (44, "NUM_13MP_ULTRA_LINEAR"),
-                (100, "MAX_SUPERVIEW"), (101, "WIDE"), (102, "LINEAR")),
-            Setting(123, "Time Lapse Digital Lenses", "Integer enum option", null,
-                (19, "NARROW"), (31, "WIDE_27_MP"), (32, "LINEAR_27_MP"),
-                (100, "MAX_SUPERVIEW"), (101, "WIDE"), (102, "LINEAR")),
-            Setting(125, "Photo Output", "Integer enum option", null,
-                (0, "STANDARD"), (1, "RAW"), (2, "HDR"), (3, "SUPERPHOTO")),
-            Setting(128, "Media Format", "Integer enum option", null,
-                (13, "TIME_LAPSE_VIDEO"), (20, "TIME_LAPSE_PHOTO"),
-                (21, "NIGHT_LAPSE_PHOTO"), (26, "NIGHT_LAPSE_VIDEO")),
-            Setting(134, "Anti-Flicker", "Integer enum option", null,
-                (0, "NTSC"), (1, "PAL"), (2, "NUM_60HZ"), (3, "NUM_50HZ")),
-            Setting(135, "Hypersmooth", "Integer enum option", null,
-                (0, "OFF"), (1, "LOW"), (2, "HIGH"), (3, "BOOST"), (4, "AUTO_BOOST"), (100, "STANDARD")),
-            Setting(150, "Video Horizon Leveling", "Integer enum option", null, (0, "OFF"), (2, "LOCKED")),
-            Setting(151, "Photo Horizon Leveling", "Integer enum option", null, (0, "OFF"), (2, "LOCKED")),
-            Setting(156, "Video Duration", "Integer enum option", null,
-                (1, "NUM_15_SECONDS"), (2, "NUM_30_SECONDS"), (3, "NUM_1_MINUTE"),
-                (4, "NUM_5_MINUTES"), (5, "NUM_15_MINUTES"), (6, "NUM_30_MINUTES"),
-                (7, "NUM_1_HOUR"), (8, "NUM_2_HOURS"), (9, "NUM_3_HOURS"),
-                (10, "NUM_5_SECONDS"), (100, "NO_LIMIT")),
-            Setting(157, "Multi Shot Duration", "Integer enum option", null,
-                (0, "OFF"), (1, "NUM_15_SECONDS"), (2, "NUM_30_SECONDS"), (3, "NUM_1_MINUTE"),
-                (4, "NUM_5_MINUTES"), (5, "NUM_15_MINUTES"), (6, "NUM_30_MINUTES"),
-                (7, "NUM_1_HOUR"), (8, "NUM_2_HOURS"), (9, "NUM_3_HOURS"), (100, "NO_LIMIT")),
-            Setting(162, "Max Lens", "Integer enum option", null, (0, "OFF"), (1, "ON")),
-            Setting(167, "HindSight", "Integer enum option", null,
-                (2, "NUM_15_SECONDS"), (3, "NUM_30_SECONDS"), (4, "OFF")),
+            Setting<LED>(91, "LED", "Integer enum option", null),
+            Setting<VideoAspectRatio>(108, "Video Aspect Ratio", "Integer enum option", null),
+            Setting<VideoLens>(121, "Video Lens", "Integer enum option", null),
+            Setting<PhotoLens>(122, "Photo Lens", "Integer enum option", null),
+            Setting<TimeLapseDigitalLenses>(123, "Time Lapse Digital Lenses", "Integer enum option", null),
+            Setting<PhotoOutput>(125, "Photo Output", "Integer enum option", null),
+            Setting<MediaFormat>(128, "Media Format", "Integer enum option", null),
+            Setting<AntiFlicker>(134, "Anti-Flicker", "Integer enum option", null),
+            Setting<Hypersmooth>(135, "Hypersmooth", "Integer enum option", null),
+            Setting<VideoHorizonLeveling>(150, "Video Horizon Leveling", "Integer enum option", null),
+            Setting<PhotoHorizonLeveling>(151, "Photo Horizon Leveling", "Integer enum option", null),
+            Setting<VideoDuration>(156, "Video Duration", "Integer enum option", null),
+            Setting<MultiShotDuration>(157, "Multi Shot Duration", "Integer enum option", null),
+            Setting<MaxLens>(162, "Max Lens", "Integer enum option", null),
+            Setting<HindSight>(167, "HindSight", "Integer enum option", null),
             Setting(168, "Scheduled Capture", "Integer bitfield",
                 "A bitfield: bit 0 enables scheduled capture, bit 1 selects 24-hour format, bits 2-8 encode minutes, and bits 9-13 encode hours."),
-            Setting(171, "Photo Single Interval", "Integer enum option", null,
-                (0, "OFF"), (2, "NUM_0_5S"), (3, "NUM_1S"), (4, "NUM_2S"), (5, "NUM_5S"),
-                (6, "NUM_10S"), (7, "NUM_30S"), (8, "NUM_60S"), (9, "NUM_120S"), (10, "NUM_3S")),
-            Setting(172, "Photo Interval Duration", "Integer enum option", null,
-                (0, "OFF"), (1, "NUM_15_SECONDS"), (2, "NUM_30_SECONDS"), (3, "NUM_1_MINUTE"),
-                (4, "NUM_5_MINUTES"), (5, "NUM_15_MINUTES"), (6, "NUM_30_MINUTES"),
-                (7, "NUM_1_HOUR"), (8, "NUM_2_HOURS"), (9, "NUM_3_HOURS")),
-            Setting(173, "Video Performance Mode", "Integer enum option", null,
-                (0, "MAXIMUM_VIDEO_PERFORMANCE"), (1, "EXTENDED_BATTERY"), (2, "TRIPOD_STATIONARY_VIDEO")),
-            Setting(175, "Control Mode", "Integer enum option", null, (0, "EASY"), (1, "PRO")),
-            Setting(176, "Easy Mode Speed", "Integer enum option", options: EasyModeSpeedOptions()),
-            Setting(177, "Enable Night Photo", "Integer enum option", null, (0, "OFF"), (1, "ON")),
-            Setting(178, "Wireless Band", "Integer enum option", null, (0, "NUM_2_4GHZ"), (1, "NUM_5GHZ")),
-            Setting(179, "Star Trails Length", "Integer enum option", null,
-                (1, "SHORT"), (2, "LONG"), (3, "MAX")),
-            Setting(180, "System Video Mode", "Integer enum option", null,
-                (0, "HIGHEST_QUALITY"), (101, "EXTENDED_BATTERY"), (102, "LONGEST_BATTERY"),
-                (111, "STANDARD_QUALITY"), (112, "BASIC_QUALITY")),
-            Setting(182, "Video Bit Rate", "Integer enum option", null,
-                (0, "STANDARD"), (1, "HIGH"), (2, "MAX")),
-            Setting(183, "Bit Depth", "Integer enum option", null, (0, "NUM_8_BIT"), (2, "NUM_10_BIT")),
-            Setting(184, "Profiles", "Integer enum option", null,
-                (0, "STANDARD"), (1, "HDR"), (2, "LOG"), (101, "HLG_HDR")),
-            Setting(186, "Video Easy Mode", "Integer enum option", null,
-                (0, "HIGHEST_QUALITY"), (1, "STANDARD_QUALITY"), (2, "BASIC_QUALITY"),
-                (3, "STANDARD_VIDEO"), (4, "HDR_VIDEO")),
-            Setting(187, "Lapse Mode", "Integer enum option", null,
-                (0, "TIMEWARP"), (1, "STAR_TRAILS"), (2, "LIGHT_PAINTING"), (3, "VEHICLE_LIGHTS"),
-                (4, "MAX_TIMEWARP"), (5, "MAX_STAR_TRAILS"), (6, "MAX_LIGHT_PAINTING"),
-                (7, "MAX_VEHICLE_LIGHTS"), (8, "TIME_LAPSE_VIDEO"), (9, "NIGHT_LAPSE_VIDEO")),
-            Setting(189, "Max Lens Mod", "Integer enum option", null,
-                (0, "NONE"), (1, "MAX_LENS_1_0"), (2, "MAX_LENS_2_0"), (3, "MAX_LENS_2_5"),
-                (4, "MACRO"), (5, "ANAMORPHIC"), (6, "ND_4"), (7, "ND_8"), (8, "ND_16"),
-                (9, "ND_32"), (10, "STANDARD_LENS"), (100, "AUTO_DETECT")),
-            Setting(190, "Max Lens Mod Enable", "Integer enum option", null, (0, "OFF"), (1, "ON")),
-            Setting(191, "Easy Night Photo", "Integer enum option", null,
-                (0, "SUPER_PHOTO"), (1, "NIGHT_PHOTO"), (2, "BURST")),
-            Setting(192, "Multi Shot Aspect Ratio", "Integer enum option", null,
-                (0, "NUM_4_3"), (1, "NUM_16_9"), (3, "NUM_8_7"), (4, "NUM_9_16")),
-            Setting(193, "Framing", "Integer enum option", null,
-                (0, "WIDESCREEN"), (1, "VERTICAL"), (2, "FULL_FRAME"),
-                (100, "TRADITIONAL_4_3_V2"), (101, "WIDESCREEN_16_9_V2"),
-                (103, "FULL_FRAME_8_7_V2"), (104, "VERTICAL_9_16_V2"),
-                (105, "ULTRA_WIDESCREEN_21_9_V2"), (106, "FULL_FRAME_1_1_V2")),
-            Setting(194, "Camera Mode", "Integer enum option", null, (0, "SINGLE_LENS"), (1, "NUM_360_")),
-            Setting(196, "360 Photo Files Extension", "Integer enum option", null, (0, "NUM_JPG"), (1, "NUM_36P")),
-            Setting(216, "Beep Volume", "Integer percentage", null,
-                (70, "LOW"), (85, "MEDIUM"), (100, "HIGH")),
-            Setting(219, "Setup Screen Saver", "Integer enum option", null,
-                (0, "NEVER"), (1, "NUM_1_MIN"), (2, "NUM_2_MIN"), (3, "NUM_3_MIN"), (4, "NUM_5_MIN")),
-            Setting(223, "Setup Language", "Integer enum option", null,
-                (0, "ENGLISH_US"), (1, "ENGLISH_UK"), (2, "ENGLISH_AUS"), (3, "GERMAN"),
-                (4, "FRENCH"), (5, "ITALIAN"), (6, "SPANISH"), (7, "SPANISH_NA"),
-                (8, "CHINESE"), (9, "JAPANESE"), (10, "KOREAN"), (11, "PORTUGUESE"),
-                (12, "RUSSIAN"), (13, "ENGLISH_IND"), (14, "SWEDISH")),
-            Setting(227, "Photo Mode", "Integer enum option", null,
-                (0, "SUPERPHOTO"), (1, "NIGHT_PHOTO"), (2, "BURST")),
-            Setting(232, "Video Framing", "Integer enum option", null,
-                (0, "NUM_4_3"), (1, "NUM_16_9"), (3, "NUM_8_7"), (4, "NUM_9_16"),
-                (5, "NUM_21_9"), (6, "NUM_1_1")),
-            Setting(233, "Multi Shot Framing", "Integer enum option", null,
-                (0, "NUM_4_3"), (1, "NUM_16_9"), (3, "NUM_8_7"), (4, "NUM_9_16")),
-            Setting(234, "Frame Rate", "Integer enum option", null,
-                (0, "NUM_240_0"), (1, "NUM_120_0"), (2, "NUM_100_0"), (3, "NUM_90_0"),
-                (5, "NUM_60_0"), (6, "NUM_50_0"), (8, "NUM_30_0"), (9, "NUM_25_0"),
-                (10, "NUM_24_0"), (13, "NUM_200_0"), (15, "NUM_400_0"), (16, "NUM_360_0"),
-                (17, "NUM_300_0")),
-            Setting(236, "Automatic Wi-Fi Access Point", "Integer enum option", null, (0, "OFF"), (1, "ON")),
-            Setting(237, "Auto Power On USB", "Integer enum option", null, (0, "OFF"), (1, "ON")),
+            Setting<PhotoSingleInterval>(171, "Photo Single Interval", "Integer enum option", null),
+            Setting<PhotoIntervalDuration>(172, "Photo Interval Duration", "Integer enum option", null),
+            Setting<VideoPerformanceMode>(173, "Video Performance Mode", "Integer enum option", null),
+            Setting<ControlMode>(175, "Control Mode", "Integer enum option", null),
+            Setting<EasyModeSpeed>(176, "Easy Mode Speed", "Integer enum option", null),
+            Setting<EnableNightPhoto>(177, "Enable Night Photo", "Integer enum option", null),
+            Setting<WirelessBand>(178, "Wireless Band", "Integer enum option", null),
+            Setting<StarTrailsLength>(179, "Star Trails Length", "Integer enum option", null),
+            Setting<SystemVideoMode>(180, "System Video Mode", "Integer enum option", null),
+            Setting<VideoBitRate>(182, "Video Bit Rate", "Integer enum option", null),
+            Setting<BitDepth>(183, "Bit Depth", "Integer enum option", null),
+            Setting<Profiles>(184, "Profiles", "Integer enum option", null),
+            Setting<VideoEasyMode>(186, "Video Easy Mode", "Integer enum option", null),
+            Setting<LapseMode>(187, "Lapse Mode", "Integer enum option", null),
+            Setting<MaxLensMod>(189, "Max Lens Mod", "Integer enum option", null),
+            Setting<MaxLensModEnable>(190, "Max Lens Mod Enable", "Integer enum option", null),
+            Setting<EasyNightPhoto>(191, "Easy Night Photo", "Integer enum option", null),
+            Setting<MultiShotAspectRatio>(192, "Multi Shot Aspect Ratio", "Integer enum option", null),
+            Setting<Framing>(193, "Framing", "Integer enum option", null),
+            Setting<CameraMode>(194, "Camera Mode", "Integer enum option", null),
+            Setting<Photo360FilesExtension>(196, "360 Photo Files Extension", "Integer enum option", null),
+            Setting<BeepVolume>(216, "Beep Volume", "Integer percentage", null),
+            Setting<SetupScreenSaver>(219, "Setup Screen Saver", "Integer enum option", null),
+            Setting<SetupLanguage>(223, "Setup Language", "Integer enum option", null),
+            Setting<PhotoMode>(227, "Photo Mode", "Integer enum option", null),
+            Setting<VideoFraming>(232, "Video Framing", "Integer enum option", null),
+            Setting<MultiShotFraming>(233, "Multi Shot Framing", "Integer enum option", null),
+            Setting<FrameRate>(234, "Frame Rate", "Integer enum option", null),
+            Setting<AutomaticWiFiAccessPoint>(236, "Automatic Wi-Fi Access Point", "Integer enum option", null),
+            Setting<AutoPowerOnUSB>(237, "Auto Power On USB", "Integer enum option", null),
             Setting(239, "General Sub Mode"),
             Setting(256, "Image Tuning"),
             Setting(257, "Subject Tracking"),
@@ -217,6 +145,8 @@ public static class OpenGoProProtocolCatalog
         return ToDictionary(entries);
     }
 
+    /// <summary>Builds status metadata from Open GoPro documentation and pinned SDK sources.</summary>
+    /// <returns>Metadata keyed by Open GoPro status ID.</returns>
     private static Dictionary<int, CameraProtocolValueMetadata> CreateStatuses()
     {
         var entries = new[]
@@ -347,6 +277,13 @@ public static class OpenGoProProtocolCatalog
         return ToDictionary(entries);
     }
 
+    /// <summary>Attaches setting documentation and SDK source links to a catalog entry.</summary>
+    /// <param name="id">Open GoPro setting ID.</param>
+    /// <param name="name">Published setting name.</param>
+    /// <param name="valueKind">Documented wire kind, when known.</param>
+    /// <param name="description">Published explanation, when available.</param>
+    /// <param name="options">Published numeric options and canonical names.</param>
+    /// <returns>Metadata with source references appropriate for the ID.</returns>
     private static CameraProtocolValueMetadata Setting(
         int id,
         string name,
@@ -356,98 +293,30 @@ public static class OpenGoProProtocolCatalog
         Create(id, name, description, valueKind, SettingsDocumentation + id,
             id <= 237 ? SettingsSdkSource : null, id <= 237 ? SettingsSdkSource : null, options);
 
-    private static (long Value, string Name)[] EasyModeSpeedOptions() =>
-    [
-        (0, "NUM_8X_ULTRA_SLO_MO"),
-        (1, "NUM_4X_SUPER_SLO_MO"),
-        (2, "NUM_2X_SLO_MO"),
-        (3, "NUM_1X_SPEED_LOW_LIGHT_"),
-        (4, "NUM_4X_SUPER_SLO_MO_EXT_BATT_"),
-        (5, "NUM_2X_SLO_MO_EXT_BATT_"),
-        (6, "NUM_1X_SPEED_EXT_BATT_LOW_LIGHT_"),
-        (7, "NUM_8X_ULTRA_SLO_MO_50HZ_"),
-        (8, "NUM_4X_SUPER_SLO_MO_50HZ_"),
-        (9, "NUM_2X_SLO_MO_50HZ_"),
-        (10, "NUM_1X_SPEED_50HZ_LOW_LIGHT_"),
-        (11, "NUM_4X_SUPER_SLO_MO_50HZ_EXT_BATT_"),
-        (12, "NUM_2X_SLO_MO_50HZ_EXT_BATT_"),
-        (13, "NUM_1X_SPEED_50HZ_EXT_BATT_LOW_LIGHT_"),
-        (14, "NUM_8X_ULTRA_SLO_MO_EXT_BATT_"),
-        (15, "NUM_8X_ULTRA_SLO_MO_50HZ_EXT_BATT_"),
-        (16, "NUM_8X_ULTRA_SLO_MO_LONG_BATT_"),
-        (17, "NUM_4X_SUPER_SLO_MO_LONG_BATT_"),
-        (18, "NUM_2X_SLO_MO_LONG_BATT_"),
-        (19, "NUM_1X_SPEED_LONG_BATT_LOW_LIGHT_"),
-        (20, "NUM_8X_ULTRA_SLO_MO_50HZ_LONG_BATT_"),
-        (21, "NUM_4X_SUPER_SLO_MO_50HZ_LONG_BATT_"),
-        (22, "NUM_2X_SLO_MO_50HZ_LONG_BATT_"),
-        (23, "NUM_1X_SPEED_50HZ_LONG_BATT_LOW_LIGHT_"),
-        (24, "NUM_2X_SLO_MO_4K_"),
-        (25, "NUM_4X_SUPER_SLO_MO_2_7K_"),
-        (26, "NUM_2X_SLO_MO_4K_50HZ_"),
-        (27, "NUM_4X_SUPER_SLO_MO_2_7K_50HZ_"),
-        (100, "NUM_8X_ULTRA_SLO_MO_V2_"),
-        (101, "NUM_4X_SUPER_SLO_MO_V2_"),
-        (102, "NUM_2X_SLO_MO_V2_"),
-        (103, "NUM_1X_SPEED_LOW_LIGHT_V2_"),
-        (104, "NUM_8X_ULTRA_SLO_MO_50HZ_V2_"),
-        (105, "NUM_4X_SUPER_SLO_MO_50HZ_V2_"),
-        (106, "NUM_2X_SLO_MO_50HZ_V2_"),
-        (107, "NUM_1X_SPEED_50HZ_LOW_LIGHT_V2_"),
-        (108, "NUM_8X_ULTRA_SLO_MO_LONG_BATT_V2_"),
-        (109, "NUM_4X_SUPER_SLO_MO_LONG_BATT_V2_"),
-        (110, "NUM_2X_SLO_MO_LONG_BATT_V2_"),
-        (111, "NUM_1X_SPEED_LONG_BATT_LOW_LIGHT_V2_"),
-        (112, "NUM_8X_ULTRA_SLO_MO_50HZ_LONG_BATT_V2_"),
-        (113, "NUM_4X_SUPER_SLO_MO_50HZ_LONG_BATT_V2_"),
-        (114, "NUM_2X_SLO_MO_50HZ_LONG_BATT_V2_"),
-        (115, "NUM_1X_SPEED_50HZ_LONG_BATT_LOW_LIGHT_V2_"),
-        (116, "NUM_2X_SLO_MO_4K_V2_"),
-        (117, "NUM_2X_SLO_MO_4K_50HZ_V2_"),
-        (118, "NUM_1X_SPEED_LOW_LIGHT_V2_VERTICAL_"),
-        (119, "NUM_1X_SPEED_50HZ_LOW_LIGHT_V2_VERTICAL_"),
-        (120, "NUM_2X_SLO_MO_V2_VERTICAL_"),
-        (121, "NUM_2X_SLO_MO_50HZ_V2_VERTICAL_"),
-        (122, "NUM_1X_SPEED_FULL_FRAME_LOW_LIGHT_V2_"),
-        (123, "NUM_1X_SPEED_50HZ_FULL_FRAME_LOW_LIGHT_V2_"),
-        (124, "NUM_2X_SLO_MO_FULL_FRAME_V2_"),
-        (125, "NUM_2X_SLO_MO_50HZ_FULL_FRAME_V2_"),
-        (126, "NUM_1X_SPEED_4K_LOW_LIGHT_V2_"),
-        (127, "NUM_1X_SPEED_4K_50HZ_LOW_LIGHT_V2_"),
-        (128, "NUM_1X_SPEED_2_7K_LOW_LIGHT_V2_"),
-        (129, "NUM_1X_SPEED_2_7K_50HZ_LOW_LIGHT_V2_"),
-        (130, "NUM_2X_SLO_MO_2_7K_V2_"),
-        (131, "NUM_2X_SLO_MO_2_7K_50HZ_V2_"),
-        (132, "NUM_2X_SLO_MO_LONG_BATT_V2_VERTICAL_"),
-        (133, "NUM_2X_SLO_MO_50HZ_LONG_BATT_V2_VERTICAL_"),
-        (134, "NUM_1X_SPEED_LONG_BATT_LOW_LIGHT_V2_VERTICAL_"),
-        (135, "NUM_1X_SPEED_50HZ_LONG_BATT_LOW_LIGHT_V2_VERTICAL_"),
-        (136, "NUM_1X_SPEED_4K_FULL_FRAME_LOW_LIGHT_V2_"),
-        (137, "NUM_1X_SPEED_4K_50HZ_FULL_FRAME_LOW_LIGHT_V2_"),
-        (138, "NUM_1X_NORMAL_SPEED_1_1_30_FPS_4K_V2_"),
-        (139, "NUM_1X_NORMAL_SPEED_1_1_25_FPS_4K_V2_"),
-        (140, "NUM_2X_SLO_MO_SPEED_1_1_4K_60_FPS_V2_"),
-        (141, "NUM_2X_SLO_MO_SPEED_1_1_4K_50_FPS_V2_"),
-        (142, "NUM_1X_NORMAL_SPEED_21_9_30_FPS_5_3K_V2_"),
-        (143, "NUM_1X_NORMAL_SPEED_21_9_25_FPS_5_3K_V2_"),
-        (144, "NUM_2X_SLO_MO_SPEED_21_9_5_3K_60_FPS_V2_"),
-        (145, "NUM_2X_SLO_MO_SPEED_21_9_5_3K_50_FPS_V2_"),
-        (146, "NUM_1X_NORMAL_SPEED_21_9_30_FPS_4K_V2_"),
-        (147, "NUM_1X_NORMAL_SPEED_21_9_25_FPS_4K_V2_"),
-        (148, "NUM_2X_SLO_MO_SPEED_21_9_4K_60_FPS_V2_"),
-        (149, "NUM_2X_SLO_MO_SPEED_21_9_4K_50_FPS_V2_"),
-        (150, "NUM_120_4X_SUPER_SLO_MO_SPEED_21_9_4K_V2_"),
-        (151, "NUM_100_4X_SUPER_SLO_MO_SPEED_21_9_4K_V2_"),
-        (152, "NUM_1X_NORMAL_SPEED_30_FPS_4_3_5_3K_V2_"),
-        (153, "NUM_1X_NORMAL_SPEED_25_FPS_4_3_5_3K_V2_"),
-        (154, "NUM_1X_NORMAL_SPEED_30_FPS_4_3_4K_V2_"),
-        (155, "NUM_1X_NORMAL_SPEED_25_FPS_4_3_4K_V2_"),
-        (156, "NUM_2X_SLO_MO_SPEED_4_3_4K_60_FPS_V2_"),
-        (157, "NUM_2X_SLO_MO_SPEED_4_3_4K_50_FPS_V2_"),
-        (158, "NUM_120_4X_SUPER_SLO_MO_SPEED_2_7K_4_3_V2_"),
-        (159, "NUM_100_4X_SUPER_SLO_MO_SPEED_2_7K_4_3_V2_"),
-    ];
+    /// <summary>Derives static option metadata from the setting-specific protocol enum.</summary>
+    /// <typeparam name="TEnum">Enum with explicit protocol values and canonical option names.</typeparam>
+    /// <param name="id">Open GoPro setting ID.</param>
+    /// <param name="name">Published setting name.</param>
+    /// <param name="valueKind">Documented wire kind.</param>
+    /// <param name="description">Published explanation, when available.</param>
+    /// <returns>Metadata whose CLR type and option list correspond to the enum.</returns>
+    private static CameraProtocolValueMetadata Setting<TEnum>(
+        int id, string name, string valueKind, string? description) where TEnum : struct, Enum
+    {
+        var options = Enum.GetNames<TEnum>()
+            .Select(option => (Convert.ToInt64(Enum.Parse<TEnum>(option)), option))
+            .ToArray();
+        return Create(id, name, description, valueKind, SettingsDocumentation + id,
+            id <= 237 ? SettingsSdkSource : null, id <= 237 ? SettingsSdkSource : null, options, typeof(TEnum));
+    }
 
+    /// <summary>Attaches status documentation and pinned parser sources to a catalog entry.</summary>
+    /// <param name="id">Open GoPro status ID.</param>
+    /// <param name="name">Published status name.</param>
+    /// <param name="valueKind">Documented wire kind, when known.</param>
+    /// <param name="description">Published explanation, when available.</param>
+    /// <param name="options">Published numeric options and canonical names.</param>
+    /// <returns>Metadata with the applicable source references.</returns>
     private static CameraProtocolValueMetadata Status(
         int id,
         string name,
@@ -458,6 +327,17 @@ public static class OpenGoProProtocolCatalog
             id <= 122 ? StatusesSdkSource : null,
             id is >= 1 and <= 122 and not 28 ? StatusesTypeSource : null, options);
 
+    /// <summary>Freezes option tuples into read-only catalog metadata.</summary>
+    /// <param name="id">Protocol identifier.</param>
+    /// <param name="name">Canonical display name.</param>
+    /// <param name="description">Published explanation, if available.</param>
+    /// <param name="valueKind">Documented wire kind, if known.</param>
+    /// <param name="documentationUrl">Open GoPro documentation URL.</param>
+    /// <param name="sdkSourceUrl">Pinned SDK source URL, if available.</param>
+    /// <param name="typeSourceUrl">Pinned parser source URL, if available.</param>
+    /// <param name="options">Canonical names and their wire integers.</param>
+    /// <param name="clrType">Specific setting enum type, or null to infer the CLR representation.</param>
+    /// <returns>A metadata entry with a read-only option collection.</returns>
     private static CameraProtocolValueMetadata Create(
         int id,
         string name,
@@ -466,7 +346,8 @@ public static class OpenGoProProtocolCatalog
         string documentationUrl,
         string? sdkSourceUrl,
         string? typeSourceUrl,
-        (long Value, string Name)[] options)
+        (long Value, string Name)[] options,
+        Type? clrType = null)
     {
         var mappedOptions = new CameraProtocolOption[options.Length];
         for (var index = 0; index < options.Length; index++)
@@ -476,9 +357,12 @@ public static class OpenGoProProtocolCatalog
 
         return new CameraProtocolValueMetadata(
             id, name, description, valueKind, documentationUrl, sdkSourceUrl, typeSourceUrl,
-            System.Array.AsReadOnly(mappedOptions));
+            System.Array.AsReadOnly(mappedOptions), clrType);
     }
 
+    /// <summary>Indexes catalog entries and rejects duplicate protocol IDs.</summary>
+    /// <param name="entries">Published entries for one protocol category.</param>
+    /// <returns>The ID-indexed metadata table.</returns>
     private static Dictionary<int, CameraProtocolValueMetadata> ToDictionary(
         IEnumerable<CameraProtocolValueMetadata> entries)
     {

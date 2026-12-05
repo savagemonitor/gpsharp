@@ -26,10 +26,13 @@ public class MdnsDiscovery : IDiscoveryService, IDisposable
     private readonly ServiceBrowser _serviceBrowser;
     private bool _disposed;
 
+    /// <summary>Starts browsing the Open GoPro mDNS service for camera announcements.</summary>
     public MdnsDiscovery() : this(startBrowse: true)
     {
     }
 
+    /// <summary>Configures announcement handlers and optionally starts browsing.</summary>
+    /// <param name="startBrowse">Whether to start network browsing immediately.</param>
     internal MdnsDiscovery(bool startBrowse)
     {
         _serviceBrowser = new ServiceBrowser();
@@ -61,6 +64,8 @@ public class MdnsDiscovery : IDiscoveryService, IDisposable
         }
     }
 
+    /// <summary>Updates the endpoint cache and subscribers from an Open GoPro service announcement.</summary>
+    /// <param name="announcement">mDNS announcement including host, addresses, port and receiving interface.</param>
     private void HandleAnnouncement(ServiceAnnouncement announcement)
     {
         if (!string.Equals(
@@ -138,6 +143,8 @@ public class MdnsDiscovery : IDiscoveryService, IDisposable
         }
     }
 
+    /// <summary>Propagates discovery errors to all active enumerators and clears their subscriptions.</summary>
+    /// <param name="error">Failure encountered while examining discovery interface evidence.</param>
     private void CompleteSubscribers(Exception error)
     {
         lock (_gate)
@@ -151,6 +158,10 @@ public class MdnsDiscovery : IDiscoveryService, IDisposable
         }
     }
 
+    /// <summary>Adds the receiving interface scope to a link-local IPv6 endpoint when an index is available.</summary>
+    /// <param name="address">Address advertised by mDNS.</param>
+    /// <param name="interfaceIndex">Receiving interface's IPv6 index, if known.</param>
+    /// <returns>The scoped link-local address or the unchanged address for other cases.</returns>
     internal static IPAddress ScopeAddress(IPAddress address, int? interfaceIndex) =>
         address.AddressFamily == AddressFamily.InterNetworkV6 && address.IsIPv6LinkLocal &&
         interfaceIndex is > 0
@@ -161,6 +172,8 @@ public class MdnsDiscovery : IDiscoveryService, IDisposable
     /// Streams GoPros announced through the Open GoPro mDNS service. Each enumeration receives
     /// its own stream, beginning with the currently cached endpoints before live announcements.
     /// </summary>
+    /// <param name="cancellationToken">Stops this enumeration without stopping other subscribers.</param>
+    /// <returns>An asynchronous sequence of cached and newly announced endpoints.</returns>
     public async IAsyncEnumerable<DiscoveredDevice> DiscoverAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -200,6 +213,7 @@ public class MdnsDiscovery : IDiscoveryService, IDisposable
         }
     }
 
+    /// <summary>Stops browsing and completes active discovery streams.</summary>
     public void Dispose()
     {
         lock (_gate)

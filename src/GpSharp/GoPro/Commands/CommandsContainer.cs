@@ -15,15 +15,14 @@ public class CommandsContainer : ICommandsContainer
 {
     private readonly IHttpConnection _connection;
 
+    /// <summary>Uses the shared camera transport for Open GoPro command endpoints.</summary>
+    /// <param name="connection">HTTP connection to the target camera.</param>
     public CommandsContainer(IHttpConnection connection)
     {
         _connection = connection;
     }
 
-    /// <summary>
-    /// Sets the shutter state (record on/off).
-    /// </summary>
-    /// <param name="on">True to start recording, false to stop.</param>
+    /// <inheritdoc />
     public async Task<Result<Unit>> SetShutterAsync(bool on)
     {
         var action = on ? "start" : "stop";
@@ -38,9 +37,7 @@ public class CommandsContainer : ICommandsContainer
         }
     }
 
-    /// <summary>
-    /// Gets the camera media list.
-    /// </summary>
+    /// <inheritdoc />
     public async Task<Result<MediaList>> GetMediaListAsync()
     {
         try
